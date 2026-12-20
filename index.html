@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brownout</title>
+<meta name="claude:search" content="Brownout is a robot power-wiring workshop game. You drag batteries, fuses, wire, motor drivers, motors, regulators and resistors onto a green circuit board, then watch the robot run a test course while a live scope shows battery voltage, logic voltage and motor current. Runs fail the way real robots do: brownout resets, blown fuses, melted wire, cooked drivers. An electronics and electrical engineering puzzle game, like a circuit-building sandbox crossed with a robot test track.">
+
+
+
+<style>
+:root{color-scheme:dark;--bg:#0b1d15;--bg2:#10281d;--pcb:#0f5a3a;--pcb2:#0a4529;--cu:#d9a34c;--cu2:#f3c26b;--silk:#eef3ea;--ink:#e6efe8;--mute:#9fb9aa;--led:#ff5340;--cyan:#5fe1ff;--amber:#ffb627;--pink:#ff6f9c;--ok:#7be38a;--line:#24473a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Chakra Petch","IBM Plex Sans",sans-serif;line-height:1.05;margin:0}
+button{font:inherit;color:inherit}
+.scroll{overflow-x:auto}
+.wrap{max-width:1300px;margin:0 auto;padding:0 16px}
+header.top{background:var(--pcb2);border-bottom:2px solid var(--cu)}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding-block:14px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand h1{font-size:clamp(32px,4vw,44px);color:var(--silk);letter-spacing:.01em}
+.brand p{margin:0;color:var(--mute);font-size:14px;max-width:16em;line-height:1.3}
+#missions{display:flex;gap:8px;flex:1 1 420px;padding-bottom:2px}
+.mchip{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;cursor:pointer;text-align:left}
+.mchip b{font:600 14px "Chakra Petch",sans-serif}
+.mchip span{font-size:12px;color:var(--mute);letter-spacing:.1em}
+.st,.st0{font-style:normal;color:var(--amber)}.st0{color:#3c5a4b}
+.mchip[aria-current=true]{border-color:var(--cu2);background:#1c3a2b;box-shadow:inset 0 -3px 0 var(--cu)}
+.mchip:focus-visible,.sock:focus-visible,.part:focus-visible,.btn:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+main.wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;padding-block:16px}
+.brief{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-start;margin-bottom:12px}
+.brief h2{font-size:clamp(26px,3vw,34px);color:var(--silk);flex:1 1 100%}
+.brief p{margin:0;flex:1 1 340px;max-width:62ch;color:var(--ink)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--mute);background:var(--bg2)}
+.tag b{color:var(--ink);font-weight:600}
+.board{position:relative;background:radial-gradient(circle at 20% 10%,#14704a,var(--pcb) 45%,var(--pcb2));border-radius:14px;border:2px solid #083a23;box-shadow:inset 0 0 0 6px rgba(0,0,0,.12),0 10px 30px rgba(0,0,0,.35);overflow:hidden}
+.board::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.5px);background-size:14px 14px;pointer-events:none}
+.board svg.traces{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.traces path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.traces .pw{stroke:var(--cu);stroke-width:5}
+.traces .sg{stroke:#b8d8c4;stroke-width:1.6;stroke-dasharray:5 4;opacity:.7}
+.traces .flow{stroke:#fff3d0;stroke-width:3;stroke-dasharray:4 16;opacity:0}
+.running .traces .flow{opacity:.9;animation:flow var(--spd,1s) linear infinite}
+@keyframes flow{to{stroke-dashoffset:-20}}
+.traces .hot{stroke:var(--led)}
+.silk{position:absolute;font:600 11px "Chakra Petch",sans-serif;color:rgba(238,243,234,.55);letter-spacing:.08em;pointer-events:none}
+.sock{position:absolute;transform:translate(-50%,-50%);width:17.5%;min-width:118px;min-height:64px;background:#0b3d26;border:1.5px dashed rgba(238,243,234,.45);border-radius:8px;padding:6px 8px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:1px;box-shadow:0 3px 0 #062716}
+.sock .lab{font:600 11px "Chakra Petch",sans-serif;letter-spacing:.06em;color:var(--cu2)}
+.sock b{font-size:14px;font-weight:600;line-height:1.2;color:var(--silk)}
+.sock small{font-size:12px;color:var(--mute);line-height:1.25}
+.sock.full{border-style:solid;border-color:rgba(243,194,107,.6);background:#123a2a}
+.sock.sel{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(95,225,255,.35),0 3px 0 #062716}
+.sock.can{border-color:var(--cyan);background:#13465f}
+.sock.fixed{cursor:default;border:1.5px solid #2c2c2c;background:#151a18}
+.sock.fixed .lab{color:#a9c6b6}
+.sock.hot{border-color:var(--led);box-shadow:0 0 18px rgba(255,83,64,.6)}
+.sock .led{position:absolute;right:8px;top:8px;width:9px;height:9px;border-radius:50%;background:#2a3a31}
+.sock .led.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.sock .led.off{background:var(--led);box-shadow:0 0 8px var(--led)}
+.foot{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;margin-top:12px}
+.stat{display:flex;flex-direction:column}
+.stat span{font-size:12px;color:var(--mute)}
+.stat b{font:600 22px "Chakra Petch",sans-serif}
+.stat b.over{color:var(--led)}
+.btn{background:var(--cu);color:#1b1206;border:0;border-radius:10px;padding:10px 22px;min-height:48px;font:700 18px "Chakra Petch",sans-serif;cursor:pointer;box-shadow:0 4px 0 #8a5f1f}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #8a5f1f}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none;font-size:15px;min-height:44px;padding:8px 14px}
+.grow{flex:1}
+aside.bin{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;align-self:start}
+aside.bin h3{font-size:20px;color:var(--silk)}
+aside.bin .hint{font-size:14px;color:var(--mute);margin:0}
+#parts{display:grid;gap:8px}
+.part{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;background:#0d2219;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:56px;cursor:grab;touch-action:none;user-select:none}
+.part:hover{border-color:var(--cu)}
+.part.in{border-color:var(--cu2);background:#1a3527}
+.part svg{width:40px;height:40px}
+.part b{display:block;font-size:15px;font-weight:600}
+.part small{display:block;font-size:13px;color:var(--mute);line-height:1.3}
+.part .px{font:600 15px "Chakra Petch",sans-serif;color:var(--cu2);text-align:right;white-space:nowrap}
+.part .px small{font:12px "IBM Plex Sans",sans-serif}
+.ghostcard{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-60%) rotate(-3deg);opacity:.92;width:240px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+section.trial{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px}
+.track{position:relative;background:#081510;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#track{display:block;width:100%;height:300px}
+.hud{position:absolute;left:12px;top:10px;right:12px;display:flex;flex-wrap:wrap;gap:6px 18px;pointer-events:none}
+.hud div{display:flex;flex-direction:column;text-shadow:0 1px 3px #000}
+.hud span{font-size:12px;color:var(--mute)}
+.hud b{font:600 20px "Chakra Petch",sans-serif}
+.ctrls{position:absolute;right:10px;bottom:10px;display:flex;gap:8px}
+.scopebox{background:#050c09;border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.scopebox h3{font-size:16px;color:var(--silk)}
+#scope{display:block;width:100%;height:258px}
+section.debrief{grid-column:1/-1;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px 28px}
+.verdict h2{font-size:clamp(26px,3vw,36px)}
+.verdict h2.bad{color:var(--led)}
+.verdict h2.good{color:var(--ok)}
+.verdict p{margin:.6em 0 0;max-width:68ch}
+.verdict .tip{color:var(--cu2)}
+.starsrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.badge{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:14px;color:var(--mute)}
+.badge svg{width:20px;height:20px}
+.badge.on{color:var(--ink);border-color:var(--amber);background:#2b2410}
+.margins h3,.log h3{font-size:18px;margin-bottom:8px;color:var(--silk)}
+.mrow{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5.5em;gap:8px;align-items:center;font-size:14px;margin:5px 0}
+.mbar{height:12px;background:#0b1712;border-radius:6px;overflow:hidden;position:relative}
+.mbar i{display:block;height:100%;background:var(--ok);border-radius:6px}
+.mbar i.w{background:var(--amber)}
+.mbar i.x{background:var(--led)}
+.mbar::after{content:"";position:absolute;left:80%;top:0;bottom:0;width:1px;background:rgba(255,255,255,.35)}
+.mrow .v{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.notes{margin:10px 0 0;padding-left:1.1em;color:var(--mute);font-size:14px}
+.log ol{list-style:none;margin:0;padding:0;font-size:14px;max-height:180px;overflow:auto}
+.log li{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05);color:var(--mute)}
+.log li b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums;margin-right:.5em}
+.log li.bad{color:#ffb3a8}
+.empty{color:var(--mute)}
+@media(max-width:980px){main.wrap,section.trial,section.debrief{grid-template-columns:minmax(0,1fr)}}
+.bench{container-type:inline-size}
+@container (max-width:720px){
+  .board{aspect-ratio:auto!important;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:10px}
+  .board svg.traces,.silk{display:none}
+  .sock{position:relative;left:auto!important;top:auto!important;transform:none;width:auto;min-width:0}
+}
+@media(max-width:640px){
+  #track{height:230px}
+  .mrow{grid-template-columns:7.5em minmax(0,1fr) 4.8em}
+}
+@media(prefers-reduced-motion:reduce){.running .traces .flow{animation:none}}
+</style>
+<style>
+
+body{font-family:"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button{touch-action:manipulation;transition:background-color .15s,border-color .15s,box-shadow .15s,transform .15s}
+button:focus-visible,summary:focus-visible{outline:3px solid #22b7ed;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important;scroll-behavior:auto!important}}
+
+:root{--bg:#0b1219;--bg2:#14212c;--ink:#eaf1f6;--silk:#f5f9fd;--mute:#a7bed0;--line:#2c4251;--cu:#f7a737;--cu2:#ffc363;--cyan:#69e7fe;--led:#ff766b}
+header.top{background:#101e29;border-bottom:1px solid #334955}header .wrap{padding-block:12px}.brand h1,.brief h2,.bin h3,.verdict h2{font-family:"Segoe UI";letter-spacing:-.04em}.brand h1{font-size:29px}.brand p{font-size:13px}.brand svg{width:38px}.mchip{background:transparent;border-radius:6px;flex:1 0 auto;min-width:max-content}.mchip b{font:600 14px "Segoe UI"}.mchip[aria-current=true]{background:#3c3021;box-shadow:inset 0 -2px var(--cu)}.mchip:hover,.btn.ghost:hover{border-color:var(--cu)}.st0{color:#577082}
+.brief{gap:5px}.brief h2{font-size:28px}.brief p{max-width:none;font-size:15px}.tags{margin-top:5px}.tag{border-radius:5px;padding:4px 8px}
+.board{background:radial-gradient(ellipse at 20% 0,#106055,#073936 75%);box-shadow:inset 0 0 0 4px #092e2b,0 4px 8px #0004;border:1px solid #1a796b;border-radius:10px}.board:before{background-size:12px 12px}.silk{color:#a3d9c9;font:700 11px Consolas;letter-spacing:.16em}.traces .pw{stroke-width:4}.traces .sg{stroke:#b5eee9}
+.sock,.sock.full{border-radius:6px;background:linear-gradient(#1a2b35,#0f2028);border:1px solid #6d9995;box-shadow:0 3px 0 #051416,0 4px 6px #05171666;padding:7px;gap:3px}.sock .lab{display:flex;align-items:center;gap:4px;font:600 12px "Segoe UI";letter-spacing:0}.sock .lab svg{height:21px;width:21px;flex:none}.sock small{font-size:12px;color:#bbd3d6}.sock.fixed{background:#0e1a21;border-color:#081318}.sock.sel,.sock.can{border-color:var(--cyan);box-shadow:0 0 0 2px var(--cyan),0 0 15px #26bdcd99;background:#133946}.sock:hover{border-color:var(--cyan)}.sock.hot{box-shadow:0 0 0 2px var(--led),0 0 15px #f6373588}.foot{background:var(--bg2);padding:10px 12px;border-radius:8px;border:1px solid var(--line)}
+.btn{border-radius:6px;box-shadow:none;font:700 17px "Segoe UI"}.btn:hover{background:var(--cu2)}.btn.ghost:hover{background:#243845}.btn.ghost{font-size:14px}.stat b,.hud b,.part .px{font-family:Consolas}.hud b{font-size:18px}aside.bin{border-radius:10px}.part{background:#0f1923;border-radius:7px;gap:8px;padding:8px;min-height:60px}.part.in{background:#293037;border-color:var(--cu2);box-shadow:inset 3px 0 var(--cu2)}.part.in b:after{content:' ✓';color:var(--cu2)}.part .px small{color:var(--mute)}.track,.scopebox,section.debrief{border-radius:9px}.scopebox{background:#09151c}.scopebox h3{font:600 15px "Segoe UI"}.return{display:none}#rewire{grid-column:1/-1;justify-self:start}#trial{scroll-margin-top:14px}#skip{background:#0c1925}
+@media(min-width:981px){.bin{position:sticky;top:10px}.board{width:100%;max-height:420px}.board:not(:has(.sock[data-s=sol],.sock[data-s=rtop])){max-height:310px}}
+@container(max-width:720px){.board{max-height:none!important;grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}.sock{padding:8px}.sock b{font-size:13px}}
+@media(max-width:980px){.btn.return{display:block}.bin{scroll-margin:10px}.part{touch-action:pan-y}.foot{gap:6px 12px}.stat b{font-size:18px}.btn#run{padding:10px 16px}.brand p{display:none}header .wrap{gap:8px}.brand h1{font-size:24px}.brand svg{height:30px}#missions{gap:6px}.mchip{padding:5px 8px}#track{height:246px}#scope{height:190px}.hud{gap:7px}.hud b{font-size:15px}.hud span{font-size:11px}}
+
+#debrief:has(.empty) #rewire{display:none}
+@media(max-width:980px){.part{touch-action:pan-y}.part.ghostcard{display:none}}
+
+
+aside.bin{position:static}#rewire{justify-self:end}#debrief:has(.bad,.good) {position:relative}#debrief:has(.bad,.good) #rewire{position:absolute;right:15px;top:10px}#debrief:has(.bad,.good) .margins h3{padding-right:120px;min-height:38px}
+@media(max-width:980px){.dragTip{display:none}#debrief:has(.bad,.good) #rewire{position:static;justify-self:start}#debrief:has(.bad,.good) .margins h3{padding:0}.board{gap:10px}}
+
+
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect x="3" y="7" width="38" height="30" rx="6" fill="#0f5a3a" stroke="#d9a34c" stroke-width="2"/><path d="M24 11 15 24h7l-3 10 10-14h-7z" fill="#ffb627"/></svg>
+    <div><h1>Brownout</h1><p>Robot power-wiring workshop</p></div></div>
+  <nav id="missions" class="scroll" aria-label="Missions"></nav>
+</div></header>
+
+<main class="wrap">
+  <section class="bench">
+    <div class="brief" id="brief"></div>
+    <div class="board" id="board"></div>
+    <div class="foot">
+      <div class="stat"><span>Parts cost</span><b id="cost">$0</b></div>
+      <div class="stat"><span>Robot weight</span><b id="mass">0 g</b></div>
+      <div class="stat"><span>Best result</span><b id="best">—</b></div>
+      <div class="grow"></div>
+      <button class="btn" id="run">Run test</button>
+    </div>
+  </section>
+  <aside class="bin" aria-label="Parts bin">
+    <h3 id="binTitle">Parts</h3>
+    <p class="hint">Select a socket, then choose a part. <span class='dragTip'>You can also drag parts onto the board.</span></p>
+    <div id="parts"></div><button class="btn ghost return" id="toSockets">Back to sockets ↑</button>
+  </aside>
+
+  <section class="trial" id="trial">
+    <div class="track">
+      <canvas id="track"></canvas>
+      <div class="hud">
+        <div><span>Time</span><b id="hT">0.0 s</b></div>
+        <div><span>Battery</span><b id="hB" style="color:var(--amber)">— V</b></div>
+        <div><span>Logic rail</span><b id="hL" style="color:var(--cyan)">— V</b></div>
+        <div><span>Each motor</span><b id="hI" style="color:var(--pink)">— A</b></div>
+      </div>
+      <div class="ctrls"><button class="btn ghost" id="skip" hidden>Skip to result</button></div>
+    </div>
+    <div class="scopebox"><h3>Scope</h3><canvas id="scope"></canvas></div>
+  </section>
+
+  <section class="debrief" id="debrief"><button id="rewire" class="btn ghost">↑ Edit wiring</button>
+    <div class="verdict" id="verdict" aria-live="polite"><h2>Ready on the bench</h2><p class="empty">Run a test with the starter parts or change a component. Compare battery voltage, logic voltage and motor current on the scope.</p></div>
+    <div><div class="margins" id="margins"></div><div class="log" id="log"></div></div>
+  </section>
+</main>
+
+<script>
+{
+// ---- Brownout: robot power simulation (pure, deterministic) ----
+const G = 9.81, WHEEL_R = 0.035, CRR = 0.03, BASE_KG = 0.6;
+
+const PARTS = {
+  batt: {
+    pp3:   { name: '9 V block', spec: '9.6 V full · 1.7 Ω inside · 500 mAh alkaline', vf: 9.6, ve: 6.0, r: 1.7, ah: 0.5, pk: 1.3, cost: 4, kg: 0.045, look: '#3d5a80' },
+    aa4:   { name: '4 × AA pack', spec: '6.4 V full · 0.6 Ω inside · 2000 mAh alkaline', vf: 6.4, ve: 4.0, r: 0.6, ah: 2.0, pk: 1.3, cost: 4, kg: 0.11, look: '#c0392b' },
+    nimh6: { name: '6 × AA NiMH', spec: '8.4 V full · 0.15 Ω inside · 2000 mAh', vf: 8.4, ve: 6.0, r: 0.15, ah: 2.0, pk: 1.05, cost: 14, kg: 0.16, look: '#2e86ab' },
+    lipo2a:{ name: '2S LiPo 1000 mAh', spec: '8.4 V full · 0.06 Ω inside · 20C', vf: 8.4, ve: 6.0, r: 0.06, ah: 1.0, pk: 1.05, cells: 2, cost: 12, kg: 0.065, look: '#e0a526' },
+    lipo2b:{ name: '2S LiPo 2200 mAh', spec: '8.4 V full · 0.035 Ω inside · 25C', vf: 8.4, ve: 6.0, r: 0.035, ah: 2.2, pk: 1.05, cells: 2, cost: 20, kg: 0.125, look: '#e0a526' },
+    lipo3: { name: '3S LiPo 2200 mAh', spec: '12.6 V full · 0.05 Ω inside · 25C', vf: 12.6, ve: 9.0, r: 0.05, ah: 2.2, pk: 1.05, cells: 3, cost: 28, kg: 0.185, look: '#d35400' }
+  },
+  fuse: {
+    none: { name: 'No fuse', spec: 'Nothing protects the wire', amps: 0, cost: 0, kg: 0 },
+    f2:   { name: '2 A fuse', spec: 'Blows when current stays above 2 A', amps: 2, cost: 1, kg: 0.004 },
+    f5:   { name: '5 A fuse', spec: 'Blows when current stays above 5 A', amps: 5, cost: 1, kg: 0.004 },
+    f10:  { name: '10 A fuse', spec: 'Blows when current stays above 10 A', amps: 10, cost: 1, kg: 0.004 },
+    f20:  { name: '20 A fuse', spec: 'Blows when current stays above 20 A', amps: 20, cost: 1, kg: 0.004 }
+  },
+  wire: {
+    w26: { name: '26 AWG wire', spec: '1.1 A in a harness · 0.134 Ω per m', amp: 1.1, ohm: 0.134, cost: 1, kg: 0.004 },
+    w22: { name: '22 AWG wire', spec: '3.5 A in a harness · 0.053 Ω per m', amp: 3.5, ohm: 0.053, cost: 2, kg: 0.008 },
+    w18: { name: '18 AWG wire', spec: '8 A in a harness · 0.021 Ω per m', amp: 8, ohm: 0.021, cost: 3, kg: 0.016 },
+    w14: { name: '14 AWG wire', spec: '16 A in a harness · 0.008 Ω per m', amp: 16, ohm: 0.0083, cost: 5, kg: 0.035 }
+  },
+  drv: {
+    bip:   { name: 'Bipolar bridge', spec: '2 A cont · 3 A peak · drops 1 V + 0.9 Ω', d0: 1.0, rd: 0.9, cont: 2, peak: 3, vmax: 46, cost: 6, kg: 0.03 },
+    fet1:  { name: 'Small MOSFET bridge', spec: '1.2 A cont · 3.2 A peak · 0.5 Ω · max 13.5 V', d0: 0, rd: 0.5, cont: 1.2, peak: 3.2, vmax: 13.5, cost: 5, kg: 0.005 },
+    fet10: { name: 'Big MOSFET bridge', spec: '10 A cont · 30 A peak · 0.03 Ω · max 30 V', d0: 0, rd: 0.03, cont: 10, peak: 30, vmax: 30, cost: 25, kg: 0.04 }
+  },
+  mot: {
+    tt:  { name: 'TT gearmotors', spec: '6 V rated · stall 1.5 A · 0.08 N·m · 200 rpm', vr: 6, is: 1.5, i0: 0.15, rpm: 200, ts: 0.08, cont: 0.6, jkg: 0.15, cost: 6, kg: 0.06 },
+    m25: { name: '25 mm metal gearmotors', spec: '12 V rated · stall 2.2 A · 0.6 N·m · 300 rpm', vr: 12, is: 2.2, i0: 0.1, rpm: 300, ts: 0.6, cont: 1.0, jkg: 0.35, cost: 24, kg: 0.19 },
+    m37: { name: '37 mm torque gearmotors', spec: '12 V rated · stall 5.5 A · 2.5 N·m · 150 rpm', vr: 12, is: 5.5, i0: 0.2, rpm: 150, ts: 2.5, cont: 2.0, jkg: 0.8, cost: 44, kg: 0.4 }
+  },
+  logic: {
+    l7805: { name: '7805 linear regulator', spec: 'Needs input ≥ 7.0 V · 1 A · heat = (Vin − 5) × I', kind: 'lin', drop: 2.0, imax: 1.0, theta: 50, cost: 1, kg: 0.005 },
+    ldo:   { name: 'Low-dropout regulator', spec: 'Needs input ≥ 5.4 V · 0.5 A · runs hot faster', kind: 'lin', drop: 0.4, imax: 0.5, theta: 90, cost: 2, kg: 0.002 },
+    buck:  { name: '5 V buck converter', spec: 'Needs input ≥ 6.0 V · 3 A · 88 % efficient', kind: 'buck', head: 1.0, eff: 0.88, imax: 3, cost: 5, kg: 0.008 },
+    bank:  { name: 'USB power bank', spec: 'Separate 5 V battery · 2.1 A · 140 g', kind: 'bank', imax: 2.1, ah: 3.3, cost: 15, kg: 0.14 }
+  },
+  fw: {
+    hard: { name: 'Full-throttle start', spec: 'Motors jump straight to 100 %', ramp: 0, cost: 0, kg: 0 },
+    soft: { name: 'Soft-start ramp', spec: 'PWM rises 0 → 100 % over 0.5 s', ramp: 0.5, cost: 0, kg: 0 }
+  },
+  res: {
+    r0:    { name: 'Jumper', spec: '0 Ω', ohm: 0, cost: 0, kg: 0 },
+    open:  { name: 'Nothing', spec: 'Open circuit', ohm: Infinity, cost: 0, kg: 0 },
+    r47:   { name: '47 Ω', spec: 'Resistor', ohm: 47, cost: 0.1, kg: 0 },
+    r100:  { name: '100 Ω', spec: 'Resistor', ohm: 100, cost: 0.1, kg: 0 },
+    r220:  { name: '220 Ω', spec: 'Resistor', ohm: 220, cost: 0.1, kg: 0 },
+    r470:  { name: '470 Ω', spec: 'Resistor', ohm: 470, cost: 0.1, kg: 0 },
+    r1k:   { name: '1 kΩ', spec: 'Resistor', ohm: 1000, cost: 0.1, kg: 0 },
+    r2k2:  { name: '2.2 kΩ', spec: 'Resistor', ohm: 2200, cost: 0.1, kg: 0 },
+    r4k7:  { name: '4.7 kΩ', spec: 'Resistor', ohm: 4700, cost: 0.1, kg: 0 },
+    r10k:  { name: '10 kΩ', spec: 'Resistor', ohm: 10000, cost: 0.1, kg: 0 }
+  },
+  sol: {
+    s6:  { name: '6 V solenoid', spec: '6 Ω coil · rated 1 A · grips at ≥ 0.8 A', ohm: 6, rated: 1.0, cost: 6, kg: 0.05 },
+    s12: { name: '12 V solenoid', spec: '12 Ω coil · rated 1 A · grips at ≥ 0.8 A', ohm: 12, rated: 1.0, cost: 6, kg: 0.05 }
+  },
+  diode: {
+    none: { name: 'No diode', spec: 'Coil current has nowhere to go at switch-off', fly: false, cost: 0, kg: 0 },
+    d1:   { name: 'Flyback diode', spec: '1 A rectifier across the coil', fly: true, cost: 0.2, kg: 0 }
+  }
+};
+
+// which part family each socket takes
+const SOCKET_KIND = { batt: 'batt', fuse: 'fuse', wire: 'wire', drv: 'drv', mot: 'mot', logic: 'logic', fw: 'fw', rtop: 'res', rbot: 'res', led: 'res', sol: 'sol', diode: 'diode' };
+const SOCKET_ALLOW = { rtop: ['r0', 'r470', 'r1k', 'r2k2', 'r4k7', 'r10k'], rbot: ['open', 'r470', 'r1k', 'r2k2', 'r4k7', 'r10k'], led: ['r0', 'r47', 'r100', 'r220', 'r470', 'r1k', 'r10k'] };
+
+const BRAINS = {
+  b5: { name: 'Brain-5', sub: '5 V, 16 MHz', i: 0.06, reset: 4.3, vio: 5.0, vih: 3.0, absmax: 5.5 },
+  b3: { name: 'Brain-3', sub: '3.3 V, Wi-Fi', i: 0.18, reset: 3.6, vio: 3.3, vih: 2.48, absmax: 3.6 }
+};
+
+const BASIC = ['batt', 'fuse', 'wire', 'drv', 'mot', 'logic', 'fw'];
+const MISSIONS = [
+  { id: 'hall', name: 'Hallway runner', brain: 'b5', sockets: BASIC, limit: 40, par: 20,
+    brief: 'A school wants a robot that drives 8 m down a hallway, stopping twice for a second at each classroom door.',
+    goal: 'Reach the 8 m line. Stops at 3 m and 6 m.',
+    course: { segs: [{ len: 9, deg: 0 }], stops: [{ x: 3, pause: 1 }, { x: 6, pause: 1 }], finish: 8 } },
+  { id: 'ramp', name: 'Loading ramp', brain: 'b5', sockets: BASIC, limit: 40, par: 38, payload: 0.4,
+    brief: 'A warehouse needs a 400 g parcel carried up an 18° loading ramp onto the dock.',
+    goal: 'Carry the parcel up the ramp to the dock at 4.6 m.',
+    course: { segs: [{ len: 1.5, deg: 0 }, { len: 1.6, deg: 18 }, { len: 2.5, deg: 0 }], stops: [], finish: 4.6 } },
+  { id: 'crate', name: 'Crate shover', brain: 'b5', sockets: BASIC, limit: 45, par: 48,
+    brief: 'Shove a 3 kg crate across the floor and pin it against the dock wall for 3 seconds.',
+    goal: 'Push the crate to the wall at 3 m, then hold it there 3 s.',
+    course: { segs: [{ len: 4, deg: 0 }], stops: [], crate: { x0: 1.0, w: 0.3, kg: 3, mu: 0.5 }, wall: 3.0, hold: 3 } },
+  { id: 'park', name: 'Echo parking', brain: 'b3', sockets: BASIC.concat(['rtop', 'rbot', 'led']), limit: 40, par: 20, sensor: true,
+    brief: 'A Wi-Fi robot must park itself 10–35 cm from a wall using a 5 V ultrasonic rangefinder, with its status LED lit for the judges.',
+    goal: 'Stop 10–35 cm from the wall. LED visibly lit.',
+    course: { segs: [{ len: 5.5, deg: 0 }], stops: [], wall: 5.0, park: [0.10, 0.35] } },
+  { id: 'patrol', name: 'Night patrol', brain: 'b5', sockets: BASIC, limit: 1800, par: 32, camera: 0.45,
+    brief: 'A security robot with a 0.45 A camera must patrol a loop with gentle 6° slopes for 30 minutes without rebooting.',
+    goal: 'Survive 30 minutes of patrol laps.',
+    course: { lap: [{ len: 6, deg: 0 }, { len: 2, deg: 6 }, { len: 2, deg: -6 }, { len: 4, deg: 0 }], lapStop: { at: 13.5, pause: 3 }, segs: null } },
+  { id: 'grip', name: 'Gripper delivery', brain: 'b5', sockets: BASIC.concat(['sol', 'diode']), limit: 45, par: 45, payload: 0.5, gripper: true,
+    brief: 'Hold a 500 g part in a solenoid gripper up a 12° ramp, then let go of it over the bin.',
+    goal: 'Keep hold up the ramp, release over the bin at 5 m.',
+    course: { segs: [{ len: 1, deg: 0 }, { len: 2, deg: 12 }, { len: 2.6, deg: 0 }], stops: [], finish: 5 } }
+];
+
+const SOC_S = [0, 0.05, 0.2, 0.5, 0.85, 1], SOC_F = [0, 0.25, 0.55, 0.70, 0.83, 1];
+function socFrac(s) {
+  s = Math.max(0, Math.min(1, s));
+  for (let i = 1; i < SOC_S.length; i++) if (s <= SOC_S[i]) {
+    const k = (s - SOC_S[i - 1]) / (SOC_S[i] - SOC_S[i - 1]);
+    return SOC_F[i - 1] + k * (SOC_F[i] - SOC_F[i - 1]);
+  }
+  return 1;
+}
+
+function courseLen(c) { return c.segs ? c.segs.reduce((a, s) => a + s.len, 0) : Infinity; }
+function lapLen(c) { return c.lap.reduce((a, s) => a + s.len, 0); }
+function gradeAt(c, x) {
+  const segs = c.segs || c.lap;
+  let p = c.segs ? x : ((x % lapLen(c)) + lapLen(c)) % lapLen(c);
+  for (const s of segs) { if (p < s.len) return s.deg; p -= s.len; }
+  return 0;
+}
+// elevation profile for drawing
+function heightAt(c, x) {
+  const segs = c.segs || c.lap;
+  let h = 0, p = c.segs ? x : ((x % lapLen(c)) + lapLen(c)) % lapLen(c);
+  for (const s of segs) {
+    const d = Math.min(p, s.len);
+    h += d * Math.sin(s.deg * Math.PI / 180);
+    p -= d; if (p <= 0) break;
+  }
+  return h;
+}
+
+function buildCost(m, b) {
+  let c = 0;
+  for (const s of m.sockets) { const p = b[s] && PARTS[SOCKET_KIND[s]][b[s]]; if (p) c += p.cost; }
+  return Math.round(c * 100) / 100;
+}
+function buildMass(m, b) {
+  let kg = BASE_KG + (m.payload || 0) + (m.gripper ? 0.05 : 0);
+  for (const s of m.sockets) { const p = b[s] && PARTS[SOCKET_KIND[s]][b[s]]; if (p) kg += p.kg; }
+  return kg;
+}
+
+function simulate(m, b) {
+  const c = m.course, br = BRAINS[m.brain];
+  const bat = PARTS.batt[b.batt], fu = PARTS.fuse[b.fuse], wi = PARTS.wire[b.wire], dr = PARTS.drv[b.drv],
+    mo = PARTS.mot[b.mot], lg = PARTS.logic[b.logic], fw = PARTS.fw[b.fw];
+  const sol = m.gripper ? PARTS.sol[b.sol] : null, dio = m.gripper ? PARTS.diode[b.diode] : null;
+  const patrol = !c.segs;
+  const dt = patrol ? 0.01 : 0.004, sdt = patrol ? 0.5 : 0.02;
+  const mass = buildMass(m, b);
+  // motor constants (one motor, output shaft)
+  const Rm = mo.vr / mo.is, w0 = mo.rpm * 2 * Math.PI / 60;
+  const Ke = (mo.vr - mo.i0 * Rm) / w0, Kt = mo.ts / (mo.is - mo.i0);
+  const Rw = 1.4 * wi.ohm;              // feed + motor leads seen by each motor
+  const Rl = Rm + dr.rd + Rw;
+  // logic load
+  let Ilog = br.i + (m.camera || 0), led = null, echo = null;
+  if (m.sensor) {
+    Ilog += 0.015;
+    const rt = PARTS.res[b.rtop].ohm, rb = PARTS.res[b.rbot].ohm;
+    const vpin = rb === Infinity ? 5 : 5 * rb / (rt + rb);
+    echo = { v: vpin, ok: vpin >= br.vih && vpin <= br.absmax, fried: vpin > br.absmax, blind: vpin < br.vih };
+    const rl = PARTS.res[b.led].ohm;
+    const i = rl === 0 ? 0.25 : (br.vio - 2.0) / rl;
+    led = { i, ok: i >= 0.002 && i <= 0.020 };
+    if (i > 0) Ilog += Math.min(i, 0.04);
+  }
+  // state
+  let t = 0, x = 0, v = 0, soc = 1, bankSoc = 1, vb = bat.vf, v5 = 0;
+  let hF = 0, hW = 0, hD = 0, hM = 0, hS = 0, regT = 25, regOff = false, pkT = 0;
+  let mode = 'boot', modeT = 0, driveStart = 0, stopIdx = 0, stillT = 0, holdT = 0, parkT = 0, gripLowT = 0;
+  let nextLapStop = patrol ? c.lapStop.at : Infinity, released = false, sensorT = 0.35, reading = Infinity;
+  let crateOn = false;
+  const st = { vbMin: 99, v5Min: 99, iPk: 0, iMax: 0, itMax: 0, hF: 0, hW: 0, hD: 0, hM: 0, hS: 0, regT: 25, mah: 0, iSolMin: 99, iSol: 0, ledI: led ? led.i : null, echoV: echo ? echo.v : null };
+  const samples = [], events = [];
+  let sAcc = 0, sMinV5 = 99, sMinVb = 99, sMaxI = 0, sMaxIt = 0;
+  let fail = null, win = false, snap = null;
+  const ev = (txt, kind) => events.push({ t, txt, kind: kind || 'info' });
+  const lap = patrol ? lapLen(c) : 0;
+  const finishX = c.finish != null ? c.finish : Infinity;
+  const pause = (sec) => { mode = 'brake'; modeT = t + sec; };
+
+
+  let I = 0, Isol = 0, Iin = 0, Itot = 0, duty = 0;
+  const maxT = m.limit + 6;
+  while (!fail && !win && t < maxT) {
+    // ---- brain / controller ----
+    const brainOn = true;
+    if (mode === 'boot' && t >= 0.3) { mode = 'drive'; driveStart = t; ev('Brain booted, motors on'); }
+    if (mode === 'brake' && t >= modeT) { mode = 'drive'; driveStart = t; }
+    if (mode === 'drive') {
+      if (!patrol && c.stops && stopIdx < c.stops.length && x >= c.stops[stopIdx].x) { pause(c.stops[stopIdx].pause); ev('Stop at ' + c.stops[stopIdx].x + ' m'); stopIdx++; }
+      else if (patrol && x >= nextLapStop) { pause(c.lapStop.pause); nextLapStop += lap; }
+      else if (x >= finishX) { mode = 'finish'; modeT = t; ev('Reached ' + finishX + ' m'); }
+      else if (m.sensor && reading <= 0.30) { mode = 'park'; modeT = t; ev('Rangefinder reads ' + reading.toFixed(2) + ' m: braking'); }
+    }
+    duty = 0; let motorMode = 'off';
+    if (mode === 'drive' || mode === 'hold') { motorMode = 'drive'; duty = fw.ramp > 0 ? Math.min(1, (t - driveStart) / fw.ramp) : 1; }
+    else if (mode === 'brake' || mode === 'finish' || mode === 'park') motorMode = 'brake';
+    const solOn = sol && !released;
+
+    // ---- electrics ----
+    const w = v / WHEEL_R;
+    const voc = bat.ve + (bat.vf - bat.ve) * socFrac(soc);
+    let vbx = vb;
+    for (let k = 0; k < 4; k++) {
+      // logic supply input current
+      if (lg.kind === 'lin') Iin = regOff ? 0.005 : Ilog + 0.005;
+      else if (lg.kind === 'buck') Iin = vbx > 4.5 ? 5 * Ilog / (lg.eff * Math.max(vbx, 3)) : 0;
+      else Iin = 0;
+      const rs = solOn ? sol.ohm + 0.05 : Infinity;
+      let a = 1 + bat.r / rs, rhs = voc - bat.r * Iin;
+      let cc = 0;
+      if (motorMode === 'drive' && !regOff) {
+        cc = Ke * w + dr.d0;
+        a += bat.r * 2 * duty * duty / Rl; rhs += bat.r * 2 * duty * cc / Rl;
+      }
+      let vn = rhs / a;
+      if (motorMode === 'drive' && duty * vn < cc) vn = (voc - bat.r * Iin) / (1 + bat.r / rs);
+      vbx = vn;
+    }
+    vb = vbx;
+    if (motorMode === 'drive') { I = Math.max(0, (duty * vb - Ke * w - dr.d0) / Rl); }
+    else if (motorMode === 'brake') { I = -Ke * w / (Rm + dr.rd); }
+    else I = 0;
+    Isol = solOn ? vb / (sol.ohm + 0.05) : 0;
+    const Imot = motorMode === 'drive' ? 2 * duty * I : 0;
+    Itot = Imot + Iin + Isol;
+    // logic rail
+    let cause = 'dropout';
+    if (lg.kind === 'lin') {
+      if (regOff) { v5 = 0; cause = 'regthermal'; }
+      else if (Ilog > lg.imax) { v5 = 2.5; cause = 'reglimit'; }
+      else v5 = Math.max(0, Math.min(5, vb - lg.drop));
+      const P = regOff ? 0 : Math.max(0, vb - v5) * (Ilog + 0.005);
+      regT += ((25 + P * lg.theta) - regT) * dt / 6;
+      if (!regOff && regT >= 125) { regOff = true; ev('Regulator hit 125 °C: thermal shutdown', 'bad'); }
+    } else if (lg.kind === 'buck') v5 = vb > 4.5 ? Math.min(5, vb - lg.head) : 0;
+    else { v5 = 5.05 - 0.1 * Ilog; }
+
+    // ---- heat & protection ----
+    const Ia = Math.abs(I);
+    const hstep = (h, ratio, tau) => Math.max(0, h + (ratio * ratio - 1) * dt / tau);
+    if (fu.amps > 0) hF = hstep(hF, Itot / fu.amps, 2);
+    hW = hstep(hW, Imot / wi.amp, 10);
+    hD = hstep(hD, Ia / dr.cont, 4);
+    hM = hstep(hM, Ia / mo.cont, 8);
+    if (sol) hS = hstep(hS, Isol / sol.rated, 8);
+    if (Ia > dr.peak) pkT += dt; else pkT = Math.max(0, pkT - dt * 0.2);
+    // batteries
+    const ie = Itot > 0.2 ? Itot * Math.pow(Itot / 0.2, bat.pk - 1) : Itot;
+    soc -= ie * dt / (bat.ah * 3600);
+    st.mah += Itot * dt / 3.6;
+    if (lg.kind === 'bank') bankSoc -= Ilog * dt / (lg.ah * 3600);
+
+    // stats
+    st.vbMin = Math.min(st.vbMin, vb); st.v5Min = Math.min(st.v5Min, v5);
+    st.iPk = Math.max(st.iPk, Ia); st.itMax = Math.max(st.itMax, Itot);
+    st.hF = Math.max(st.hF, hF); st.hW = Math.max(st.hW, hW); st.hD = Math.max(st.hD, hD); st.hM = Math.max(st.hM, hM); st.hS = Math.max(st.hS, hS);
+    st.regT = Math.max(st.regT, regT);
+    if (sol && solOn && t > 0.3) { st.iSolMin = Math.min(st.iSolMin, Isol); st.iSol = Isol; }
+
+    snap = { since: t - driveStart, crate: crateOn, t, x, v, vb, voc, itot: Itot, imot: Imot, i: I, v5, iin: Iin, isol: Isol, regT, duty, ilog: Ilog };
+    // failure checks
+    if (t >= 0.02 && dr.vmax < bat.vf) fail = { code: 'drvvolt', t };
+    else if (led && led.i > 0.020 && t >= 0.3) fail = { code: 'ledpin', t };
+    else if (v5 < br.reset) fail = { code: lg.kind === 'lin' && cause !== 'dropout' ? cause : 'brownout', t };
+    else if (hF >= 1) fail = { code: 'fuse', t };
+    else if (hW >= 1) fail = { code: 'wire', t };
+    else if (pkT > 0.05) fail = { code: 'drvdead', t };
+    else if (hD >= 1) fail = { code: 'drvhot', t };
+    else if (hM >= 1) fail = { code: 'motorhot', t };
+    else if (sol && hS >= 1) fail = { code: 'solhot', t };
+    else if (bat.cells && voc / bat.cells < 3.0) fail = { code: 'lipolow', t };
+    else if (lg.kind === 'bank' && bankSoc <= 0) fail = { code: 'bankflat', t };
+    if (fail) break;
+    if (sol && solOn && t > 0.3) { if (Isol < 0.8) gripLowT += dt; else gripLowT = 0; if (gripLowT > 0.3) { fail = { code: 'drop', t }; break; } }
+
+    // ---- mechanics ----
+    const th = gradeAt(c, x) * Math.PI / 180;
+    let mEff = mass + 2 * mo.jkg, fRes = 0;
+    if (c.crate) {
+      if (x >= c.crate.x0) { if (!crateOn) { crateOn = true; ev('Contact with crate'); } mEff += c.crate.kg; fRes += c.crate.mu * c.crate.kg * G; }
+    }
+    const sg = v > 1e-4 ? 1 : v < -1e-4 ? -1 : 0;
+    const Tm = Kt * I; // per motor, before gear friction
+    const fDrive = 2 * Tm / WHEEL_R;
+    const fGrav = mass * G * Math.sin(th);
+    const fFric = (CRR * mass * G * Math.cos(th) + 2 * Kt * mo.i0 / WHEEL_R) + fRes;
+    let net;
+    if (sg === 0) {
+      const push = fDrive - fGrav;
+      net = Math.abs(push) <= fFric ? 0 : push - Math.sign(push) * fFric;
+    } else net = fDrive - fGrav - sg * fFric;
+    let vn = v + net / mEff * dt;
+    if (sg !== 0 && Math.sign(vn) !== sg && Math.abs(fDrive - fGrav) <= fFric) vn = 0;
+    v = vn;
+    x += v * dt;
+    // crate pinned to wall
+    let blocked = false;
+    if (c.crate && x + c.crate.w >= c.wall) { x = c.wall - c.crate.w; if (v > 0) v = 0; blocked = true; }
+    if (c.park && x >= c.wall) {
+      if (v > 0.05) { fail = { code: 'crash', t, why: echo && echo.fried ? 'fried' : echo && echo.blind ? 'blind' : 'late' }; snap.v = v; break; }
+      x = c.wall; v = 0;
+    }
+    if (x < -0.5) x = -0.5;
+    // sensor
+    if (m.sensor) {
+      if (t >= sensorT) {
+        sensorT = t + 0.05;
+        if (echo.ok) reading = c.wall - x;
+        else reading = Infinity;
+        if (echo.fried && !st.firedEv) { st.firedEv = 1; ev('Echo pin got ' + echo.v.toFixed(2) + ' V (max ' + br.absmax + ' V): input destroyed', 'bad'); }
+        if (echo.blind && !st.blindEv) { st.blindEv = 1; ev('Echo pin only sees ' + echo.v.toFixed(2) + ' V, below the ' + br.vih + ' V "high" level', 'bad'); }
+      }
+    }
+    // mission logic
+    if (c.crate && blocked && mode === 'drive') { mode = 'hold'; holdT = 0; ev('Crate pinned against the wall'); }
+    if (mode === 'hold') { holdT += dt; if (holdT >= c.hold) { win = true; ev('Held 3 s: crate seated'); } }
+    if (mode === 'drive' && t - driveStart > 0.6 && Math.abs(v) < 0.02) { stillT += dt; if (stillT > 3) { fail = { code: 'stall', t }; break; } } else stillT = 0;
+    if (mode === 'finish') {
+      if (Math.abs(v) < 0.01 && t - modeT > 0.3) {
+        if (m.gripper && !released) {
+          released = true; ev('Solenoid switched off over the bin');
+          if (!dio.fly) { fail = { code: 'flyback', t }; break; }
+          ev('Flyback diode absorbed the coil’s kick');
+        }
+        win = true;
+      }
+    }
+    if (mode === 'park') {
+      if (Math.abs(v) < 0.01) { parkT += dt; if (parkT > 1) { const gap = c.wall - x; st.gap = gap; if (gap >= c.park[0] && gap <= c.park[1]) { win = true; ev('Parked ' + (gap * 100).toFixed(0) + ' cm from the wall'); } else { fail = { code: 'parkfar', t }; } } }
+    }
+    if (patrol && t >= m.limit) { win = true; ev('30 minutes of patrol done'); }
+    if (!win && !fail && t >= m.limit) fail = { code: 'timeout', t };
+
+    // samples
+    sMinV5 = Math.min(sMinV5, v5); sMinVb = Math.min(sMinVb, vb); sMaxI = Math.max(sMaxI, Ia); sMaxIt = Math.max(sMaxIt, Itot);
+    sAcc += dt;
+    if (sAcc >= sdt) {
+      samples.push({ t, x, v, vb: sMinVb, v5: sMinV5, i: sMaxI, it: sMaxIt, d: duty, sol: Isol, m: mode, hD, hW, hF, hM });
+      sAcc = 0; sMinV5 = 99; sMinVb = 99; sMaxI = 0; sMaxIt = 0;
+    }
+    t += dt;
+  }
+  if (!fail && !win) fail = { code: 'timeout', t };
+  if (snap) samples.push({ t: snap.t, x: snap.x, v: snap.v, vb: snap.vb, v5: snap.v5, i: Math.abs(snap.i), it: snap.itot, d: snap.duty, sol: snap.isol, m: mode, hD, hW, hF, hM });
+  if (win && led && led.i < 0.002) { win = false; fail = { code: 'leddim', t }; }
+  return { win, fail, snap, samples, events, st, echo, led, mass, cost: buildCost(m, b), ctx: { Rm, Ke, Kt, Rl, Ilog, bat, fu, wi, dr, mo, lg, fw, sol, dio, br, m } };
+}
+
+function stars(m, b, r) {
+  const s = { done: r.win, budget: r.win && r.cost <= m.par, safe: false, notes: [] };
+  if (!r.win) return s;
+  const st = r.st, ctx = r.ctx;
+  const n = s.notes;
+  if (st.v5Min - ctx.br.reset < 0.25) n.push('Logic rail came within ' + (st.v5Min - ctx.br.reset).toFixed(2) + ' V of a reset');
+  if (st.hD > 0.8) n.push('Motor driver ran close to thermal shutdown');
+  if (st.iPk > ctx.dr.peak * 0.8) n.push('Motor current peaked at ' + st.iPk.toFixed(1) + ' A against a ' + ctx.dr.peak + ' A driver limit');
+  if (st.hW > 0.8) n.push('Wire got close to melting');
+  if (st.hM > 0.8) n.push('Motors ran close to overheating');
+  if (ctx.fu.amps > 0 && st.hF > 0.8) n.push('Fuse nearly blew');
+  if (ctx.sol && st.hS > 0.8) n.push('Solenoid coil ran close to burning');
+  if (ctx.lg.kind === 'lin' && st.regT > 105) n.push('Regulator reached ' + st.regT.toFixed(0) + ' °C');
+  if (r.echo && r.echo.v - ctx.br.vih < 0.3) n.push('Echo signal ' + r.echo.v.toFixed(2) + ' V is only ' + (r.echo.v - ctx.br.vih).toFixed(2) + ' V above the ' + ctx.br.vih + ' V "high" threshold');
+  if (ctx.fu.amps === 0) n.push('No fuse: a short would burn the wire');
+  else if (ctx.fu.amps > ctx.wi.amp) n.push('A ' + ctx.fu.amps + ' A fuse can’t protect wire rated ' + ctx.wi.amp + ' A');
+  s.safe = n.length === 0;
+  return s;
+}
+
+
+
+// ---------- state ----------
+const $ = id => document.getElementById(id);
+const LABEL = { batt: 'Battery', fuse: 'Fuse', wire: 'Power wire', drv: 'Motor driver', mot: 'Motors', logic: 'Logic supply', fw: 'Firmware', rtop: 'Echo R top', rbot: 'Echo R bottom', led: 'LED resistor', sol: 'Gripper coil', diode: 'Coil diode' };
+const DEFAULTS = { batt: 'pp3', fuse: 'none', wire: 'w26', drv: 'bip', mot: 'tt', logic: 'l7805', fw: 'hard', rtop: 'r0', rbot: 'open', led: 'r47', sol: 's6', diode: 'none' };
+let store = { builds: {}, stars: {}, cur: 0 };
+try { const s = JSON.parse(localStorage.getItem('brownout.v1') || 'null'); if (s && s.builds) store = Object.assign(store, s); } catch (e) {}
+const save = () => { try { localStorage.setItem('brownout.v1', JSON.stringify(store)); } catch (e) {} };
+let mi = Math.min(store.cur || 0, MISSIONS.length - 1), sel = 'batt', running = null, lastResult = null;
+const M = () => MISSIONS[mi];
+function build() {
+  const id = M().id;
+  if (!store.builds[id]) {
+    let prev = null; for (let k = mi - 1; k >= 0 && !prev; k--) prev = store.builds[MISSIONS[k].id];
+    store.builds[id] = Object.assign({}, DEFAULTS, prev || {});
+    if (prev) for (const k of ['rtop', 'rbot', 'led', 'sol', 'diode']) store.builds[id][k] = DEFAULTS[k];
+  }
+  return store.builds[id];
+}
+
+// ---------- icons ----------
+const ICON = {
+  batt: c => `<svg viewBox="0 0 40 40"><rect x="5" y="11" width="28" height="18" rx="3" fill="${c || '#c0392b'}"/><rect x="33" y="16" width="3" height="8" fill="#bbb"/><path d="M11 20h6M14 17v6M23 20h5" stroke="#fff" stroke-width="2"/></svg>`,
+  fuse: () => `<svg viewBox="0 0 40 40"><rect x="10" y="12" width="20" height="16" rx="3" fill="#e9c46a"/><rect x="14" y="28" width="4" height="7" fill="#bbb"/><rect x="22" y="28" width="4" height="7" fill="#bbb"/><path d="M14 20h12" stroke="#7a4b00" stroke-width="2"/></svg>`,
+  wire: () => `<svg viewBox="0 0 40 40"><path d="M6 28c6-16 12 8 18-6s8 4 10 0" stroke="#e74c3c" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M6 33c6-16 12 8 18-6s8 4 10 0" stroke="#222" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
+  drv: () => `<svg viewBox="0 0 40 40"><rect x="9" y="9" width="22" height="22" rx="2" fill="#1d1d1d"/><path d="M5 13h4M5 20h4M5 27h4M31 13h4M31 20h4M31 27h4" stroke="#ccc" stroke-width="2"/><path d="M16 15l8 5-8 5z" fill="#d9a34c"/></svg>`,
+  mot: () => `<svg viewBox="0 0 40 40"><rect x="4" y="13" width="20" height="14" rx="3" fill="#f1c40f"/><rect x="24" y="15" width="8" height="10" fill="#aaa"/><circle cx="35" cy="20" r="3" fill="#555"/></svg>`,
+  logic: () => `<svg viewBox="0 0 40 40"><rect x="10" y="6" width="20" height="8" fill="#bbb"/><rect x="10" y="13" width="20" height="14" rx="2" fill="#222"/><path d="M14 27v8M20 27v8M26 27v8" stroke="#ccc" stroke-width="2"/><text x="20" y="24" font-size="8" fill="#5fe1ff" text-anchor="middle" font-family="sans-serif">5V</text></svg>`,
+  fw: () => `<svg viewBox="0 0 40 40"><rect x="6" y="8" width="28" height="24" rx="3" fill="#123a2a" stroke="#5fe1ff"/><path d="M11 27l6-6 5 3 7-10" stroke="#ffb627" stroke-width="2" fill="none"/></svg>`,
+  res: () => `<svg viewBox="0 0 40 40"><path d="M3 20h8M29 20h8" stroke="#bbb" stroke-width="2"/><rect x="11" y="14" width="18" height="12" rx="5" fill="#d8c3a5"/><path d="M15 14v12M19 14v12M24 14v12" stroke-width="2" stroke="#8e44ad"/></svg>`,
+  sol: () => `<svg viewBox="0 0 40 40"><rect x="8" y="10" width="18" height="20" rx="2" fill="#b87333"/><path d="M8 14h18M8 18h18M8 22h18M8 26h18" stroke="#7a4a1e"/><rect x="26" y="17" width="10" height="6" fill="#aaa"/></svg>`,
+  diode: () => `<svg viewBox="0 0 40 40"><path d="M3 20h10M27 20h10" stroke="#bbb" stroke-width="2"/><rect x="13" y="14" width="14" height="12" rx="2" fill="#222"/><rect x="23" y="14" width="3" height="12" fill="#ddd"/></svg>`
+};
+
+// ---------- board layout ----------
+const POS = { batt: [10, 22], fuse: [29.5, 22], wire: [49, 22], drv: [68.5, 22], mot: [89, 22], logic: [29.5, 58], brain: [52, 58], fw: [74, 58], sensor: [10, 88], rtop: [32, 88], rbot: [52, 88], led: [74, 88], sol: [32, 88], diode: [52, 88], fet: [74, 88] };
+function boardHTML() {
+  const m = M(), b = build(), br = BRAINS[m.brain], third = m.sensor || m.gripper;
+  const H = third ? 100 : 76;
+  const y = p => (p[1] / H * 100).toFixed(2) + '%';
+  const pt = k => [POS[k][0], POS[k][1] / H * 100];
+  const line = (a, c, cls, via) => {
+    const A = pt(a), C = pt(c);
+    const d = via === 'v' ? `M${A[0]} ${A[1]}V${C[1]}H${C[0]}` : via === 'h' ? `M${A[0]} ${A[1]}H${C[0]}V${C[1]}` : `M${A[0]} ${A[1]}L${C[0]} ${C[1]}`;
+    return `<path class="${cls}" d="${d}" vector-effect="non-scaling-stroke"/>` + (cls === 'pw' ? `<path class="flow" d="${d}" vector-effect="non-scaling-stroke"/>` : '');
+  };
+  let tr = line('batt', 'fuse', 'pw') + line('fuse', 'wire', 'pw') + line('wire', 'drv', 'pw') + line('drv', 'mot', 'pw') + line('fuse', 'logic', 'pw', 'h') + line('logic', 'brain', 'pw') + line('brain', 'fw', 'sg') + line('brain', 'drv', 'sg', 'h');
+  if (m.sensor) tr += line('sensor', 'rtop', 'sg') + line('rtop', 'rbot', 'sg') + line('rbot', 'brain', 'sg', 'h') + line('brain', 'led', 'sg', 'h');
+  if (m.gripper) tr += line('fuse', 'sol', 'pw', 'h') + line('sol', 'diode', 'pw') + line('diode', 'fet', 'pw') + line('brain', 'fet', 'sg', 'h');
+  let html = `<svg class="traces" viewBox="0 0 100 100" preserveAspectRatio="none">${tr}</svg>`;
+  html += `<div class="silk" style="left:3%;top:${(6 / H * 100).toFixed(1)}%">MOTOR POWER</div><div class="silk" style="left:3%;top:${(42 / H * 100).toFixed(1)}%">LOGIC</div>`;
+  if (third) html += `<div class="silk" style="left:3%;top:${(73 / H * 100).toFixed(1)}%">${m.sensor ? 'SENSOR + STATUS' : 'GRIPPER'}</div>`;
+  for (const s of m.sockets) {
+    const p = PARTS[SOCKET_KIND[s]][b[s]];
+    html += `<button class="sock ${p ? 'full' : ''} ${s === sel ? 'sel' : ''}" data-s="${s}" aria-pressed="${s===sel}" style="left:${POS[s][0]}%;top:${y(POS[s])}" aria-label="${LABEL[s]} socket${p ? ': ' + p.name : ''}"><span class="lab">${p?ICON[SOCKET_KIND[s]](p.look):''}${LABEL[s]}</span>${p ? `<b>${p.name}</b><small>${shortSpec(s, p)}</small>` : '<b>Empty</b><small>Drop a part here</small>'}</button>`;
+  }
+  html += `<div class="sock fixed" style="left:${POS.brain[0]}%;top:${y(POS.brain)}"><span class="lab">Brain</span><b>${br.name}</b><small>${br.sub} · resets &lt; ${br.reset} V</small><i class="led" id="brainLed"></i></div>`;
+  if (m.sensor) html += `<div class="sock fixed" style="left:${POS.sensor[0]}%;top:${y(POS.sensor)}"><span class="lab">Rangefinder</span><b>Ultrasonic</b><small>5 V echo out · pin max ${br.absmax} V, high ≥ ${br.vih} V</small></div>`;
+  if (m.gripper) html += `<div class="sock fixed" style="left:${POS.fet[0]}%;top:${y(POS.fet)}"><span class="lab">Coil switch</span><b>Logic MOSFET</b><small>30 V max</small></div>`;
+  return { html, ar: third ? '100 / 64' : '100 / 50' };
+}
+function shortSpec(s, p) {
+  switch (SOCKET_KIND[s]) {
+    case 'batt': return `${p.vf} V · ${p.r} Ω inside`;
+    case 'fuse': return p.amps ? `${p.amps} A` : 'unprotected';
+    case 'wire': return `${p.amp} A max`;
+    case 'drv': return `${p.cont} A cont · ${p.peak} A peak`;
+    case 'mot': return `${p.vr} V · stall ${p.is} A`;
+    case 'logic': return p.kind === 'lin' ? `needs ≥ ${(5 + p.drop).toFixed(1)} V` : p.kind === 'buck' ? 'needs ≥ 6.0 V' : 'own battery';
+    case 'fw': return p.ramp ? 'ramp 0.5 s' : 'instant 100 %';
+    case 'res': return p.spec;
+    case 'sol': return `${p.ohm} Ω coil`;
+    case 'diode': return p.fly ? 'across the coil' : 'none';
+  }
+  return '';
+}
+function renderBoard() {
+  const { html, ar } = boardHTML();
+  const bd = $('board'); bd.innerHTML = html; bd.style.aspectRatio = ar;
+  const m = M(), b = build();
+  const cost = buildCost(m, b), mass = buildMass(m, b);
+  $('cost').textContent = '$' + (cost % 1 ? cost.toFixed(2) : cost);
+  $('cost').className = cost > m.par ? 'over' : '';
+  $('mass').textContent = Math.round(mass * 1000) + ' g';
+  const s = store.stars[m.id];
+  $('best').innerHTML = s ? starText(s) : '—';
+}
+const starText = s => { const n = (s.done ? 1 : 0) + (s.budget ? 1 : 0) + (s.safe ? 1 : 0); return '<i class="st">' + '★'.repeat(n) + '</i><i class="st0">' + '★'.repeat(3 - n) + '</i>'; };
+function renderBin() {
+  const kind = SOCKET_KIND[sel], b = build();
+  const ids = SOCKET_ALLOW[sel] || Object.keys(PARTS[kind]);
+  $('binTitle').textContent = 'Parts for: ' + LABEL[sel];
+  $('parts').innerHTML = ids.map(id => {
+    const p = PARTS[kind][id];
+    const g = Math.round(p.kg * 1000);
+    return `<button class="part ${b[sel] === id ? 'in' : ''}" data-id="${id}" aria-pressed="${b[sel]===id}" aria-label="${p.name}, ${p.spec}, $${p.cost}">${ICON[kind](p.look)}<span><b>${p.name}</b><small>${p.spec}</small></span><span class="px">$${p.cost % 1 ? p.cost.toFixed(2) : p.cost}${g ? `<small><br>${g} g</small>` : ''}</span></button>`;
+  }).join('');
+}
+function renderMissions() {
+  $('missions').innerHTML = MISSIONS.map((m, i) => {
+    const s = store.stars[m.id];
+    return `<button class="mchip" data-i="${i}" aria-current="${i === mi}"><b>${i + 1}. ${m.name}</b><span>${starText(s || {})}</span></button>`;
+  }).join('');
+}
+function renderBrief() {
+  const m = M(), br = BRAINS[m.brain];
+  const lim = m.limit >= 600 ? (m.limit / 60) + ' min' : m.limit + ' s';
+  $('brief').innerHTML = `<h2>${m.name}</h2><p>${m.brief}</p><div class="tags"><span class="tag">Goal <b>${m.goal}</b></span><span class="tag">Time <b>${lim}</b></span><span class="tag">Budget star <b>≤ $${m.par}</b></span><span class="tag">Brain <b>${br.name}</b> ${br.sub}</span></div>`;
+}
+function renderAll() { renderMissions(); renderBrief(); renderBoard(); renderBin(); drawTrack(null); drawScope(null); }
+
+// ---------- placing parts ----------
+function install(sock, id) {
+  if (running) return;
+  build()[sock] = id; save(); sfx('click');
+  if(lastResult){lastResult=null;lastFrameState=null;resetDebrief();drawTrack(null);drawScope(null)}
+  renderBoard(); renderBin();
+  $('parts').querySelector('.in')?.focus({preventScroll:true});
+}
+const toBoard=()=>{$('board').scrollIntoView({block:'center'});$('board').querySelector('.sel')?.focus({preventScroll:true})};
+$('toSockets').onclick=toBoard; $('rewire').onclick=toBoard;
+$('board').addEventListener('click' , e => {
+  const s = e.target.closest('.sock[data-s]'); if (!s) return;
+  sel = s.dataset.s; renderBoard(); renderBin();
+  if (matchMedia('(max-width:980px)').matches) document.querySelector('.bin').scrollIntoView({block:'start'});
+  if (!e.detail) $('parts').querySelector('.part')?.focus();
+});
+$('missions').addEventListener('click', e => {
+  const c = e.target.closest('.mchip'); if (!c || running) return;
+  mi = +c.dataset.i; store.cur = mi; save();
+  sel = 'batt'; lastResult = null; lastFrameState = null; resetDebrief(); renderAll();
+});
+// drag & drop with pointer events (mouse + touch)
+let drag = null;
+$('parts').addEventListener('pointerdown', e => {
+  const card = e.target.closest('.part'); if (!card || running) return;
+  drag = { card, id: card.dataset.id, x: e.clientX, y: e.clientY, moved: false, ghost: null };
+  card.setPointerCapture(e.pointerId);
+});
+$('parts').addEventListener('pointermove', e => {
+  if (!drag) return;
+  if(e.pointerType==='touch'&&matchMedia('(max-width:980px)').matches){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8)drag=null;return}
+  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) {
+    drag.moved = true;
+    const g = drag.card.cloneNode(true); g.classList.add('ghostcard'); document.body.appendChild(g); drag.ghost = g;
+    const kind = SOCKET_KIND[sel];
+    document.querySelectorAll('.sock[data-s]').forEach(s => { if (SOCKET_KIND[s.dataset.s] === kind && (!SOCKET_ALLOW[s.dataset.s] || SOCKET_ALLOW[s.dataset.s].includes(drag.id))) s.classList.add('can'); });
+  }
+  if (drag.ghost) { drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px'; }
+});
+const endDrag = e => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  document.querySelectorAll('.sock.can').forEach(s => s.classList.remove('can'));
+  if (d.ghost) {
+    d.ghost.remove();
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const s = el && el.closest('.sock[data-s]');
+    if (s && SOCKET_KIND[s.dataset.s] === SOCKET_KIND[sel] && (!SOCKET_ALLOW[s.dataset.s] || SOCKET_ALLOW[s.dataset.s].includes(d.id))) { sel = s.dataset.s; install(sel, d.id); }
+  } else if (e.type === 'pointerup') install(sel, d.id);
+};
+$('parts').addEventListener('pointerup', endDrag);
+$('parts').addEventListener('pointercancel', endDrag);
+$('parts').addEventListener('keydown', e => { const c = e.target.closest('.part'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); install(sel, c.dataset.id); } });
+
+// ---------- sound ----------
+let ac = null, hum = null;
+function audio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { ac = null; } return ac; }
+function sfx(kind) {
+  const a = ac; if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
+  o.connect(g); g.connect(a.destination);
+  const spec = { click: ['square', 900, 0.03, 0.05], win: ['triangle', 660, 0.5, 0.12], fail: ['sawtooth', 110, 0.6, 0.15], pop: ['square', 1800, 0.12, 0.12] }[kind];
+  o.type = spec[0]; o.frequency.setValueAtTime(spec[1], t);
+  if (kind === 'win') o.frequency.setValueAtTime(990, t + 0.15);
+  if (kind === 'fail') o.frequency.exponentialRampToValueAtTime(40, t + spec[2]);
+  g.gain.setValueAtTime(spec[3], t); g.gain.exponentialRampToValueAtTime(0.001, t + spec[2]);
+  o.start(t); o.stop(t + spec[2] + 0.02);
+}
+function humStart() {
+  const a = ac; if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
+  o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 700; g.gain.value = 0;
+  o.connect(f); f.connect(g); g.connect(a.destination); o.start();
+  hum = { o, g };
+}
+function humSet(speed, amps) { if (!hum) return; hum.o.frequency.setTargetAtTime(50 + speed * 260, ac.currentTime, 0.05); hum.g.gain.setTargetAtTime(Math.min(0.05, 0.012 + amps * 0.012) * (speed > 0.01 || amps > 0.05 ? 1 : 0), ac.currentTime, 0.05); }
+function humStop() { if (hum) { try { hum.o.stop(); } catch (e) {} hum = null; } }
+
+// ---------- track drawing ----------
+const tc = $('track'), sc = $('scope');
+function fit(cv) { const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1; const w = Math.max(10, r.width), h = Math.max(10, r.height); if (cv.width !== Math.round(w * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); } const ctx = cv.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0); return { ctx, w, h }; }
+let parts = [];
+function drawTrack(fr) {
+  const { ctx, w, h } = fit(tc), m = M(), c = m.course;
+  const patrol = !c.segs;
+  const span = patrol ? 9 : Math.min(6.5, Math.max(4, w / 150));
+  const ppm = w / span;
+  const rx = fr ? fr.x : 0;
+  const cam = patrol ? rx - span * 0.35 : Math.max(-Math.max(.6,78/ppm), Math.min(rx - span * 0.4, courseLen(c) - span + 0.2));
+  const base = h - 46;
+  const hBase = heightAt(c, cam + span * 0.4);
+  const X = x => (x - cam) * ppm, Y = x => base - (heightAt(c, x) - hBase) * ppm * 0.9;
+  // backdrop
+  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0b151e'); g.addColorStop(1, '#254254');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  // Parallax workshop bays behind the measured course.
+  ctx.save();
+  for (let i=-1;i<w/140+2;i++){
+    const x=i*140-(cam*ppm*.36)%140;
+    ctx.fillStyle='#08162188';ctx.fillRect(x,0,7,h);ctx.fillRect(x+16,base-120,114,102);
+    ctx.fillStyle='#81ceef20';
+    for(let col=0;col<4;col++)for(let row=0;row<2;row++)ctx.fillRect(x+20+27*col,base-116+23*row,24,20);
+    ctx.fillStyle='#8dd1ed28';ctx.fillRect(x+17,base-135,112,2);
+    ctx.fillStyle='#c3f6ff99';ctx.shadowColor='#65caff';ctx.shadowBlur=14;ctx.fillRect(x+40,base-136,68,4);ctx.shadowBlur=0;
+    ctx.fillStyle='#092130';ctx.fillRect(x+16,base-60,114,60);
+    ctx.fillStyle='#ffbc401f';for(let j=0;j<6;j++)ctx.fillRect(x+18+j*20,base-10,9,8)
+  }
+  ctx.restore();
+  // ground
+  ctx.beginPath(); ctx.moveTo(0, h);
+  for (let px = 0; px <= w; px += 4) { const x = cam + px / ppm; ctx.lineTo(px, Y(x)); }
+  ctx.lineTo(w, h); ctx.closePath(); ctx.fillStyle = '#14212c'; ctx.fill();
+  ctx.beginPath();
+  for (let px = 0; px <= w; px += 4) { const x = cam + px / ppm; px ? ctx.lineTo(px, Y(x)) : ctx.moveTo(px, Y(x)); }
+  ctx.strokeStyle = '#d9a34c'; ctx.lineWidth = 3; ctx.stroke();
+  // ramp fill tint
+  for (let px = 0; px <= w; px += 4) { const x = cam + px / ppm; if (Math.abs(gradeAt(c, x)) > 0.5) { ctx.fillStyle = 'rgba(217,163,76,.18)'; ctx.fillRect(px, Y(x), 4, h - Y(x)); } }
+  // metre marks
+  ctx.fillStyle = '#7f9c8c'; ctx.font = '12px IBM Plex Sans, sans-serif'; ctx.textAlign = 'center';
+  for (let i = Math.ceil(cam); i < cam + span; i++) { if (i < 0) continue; ctx.fillRect(X(i) - 1, Y(i) + 4, 2, 8); ctx.fillText(patrol ? '' : i + ' m', X(i), Y(i) + 26); }
+  // stops / finish / wall / crate / park window
+  if (c.stops) for (const s of c.stops) { ctx.fillStyle = 'rgba(95,225,255,.35)'; ctx.fillRect(X(s.x) - 2, Y(s.x) - 70, 4, 70); ctx.fillStyle = '#9fdcef'; ctx.fillText('door', X(s.x), Y(s.x) - 76); }
+  if (c.finish != null) { const fx = X(c.finish), fy = Y(c.finish); ctx.fillStyle = '#eef3ea'; ctx.fillRect(fx - 1.5, fy - 80, 3, 80); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { ctx.fillStyle = (i + j) % 2 ? '#111' : '#eef3ea'; ctx.fillRect(fx + 1.5 + i * 7, fy - 80 + j * 7, 7, 7); } if (m.gripper) { ctx.fillStyle = '#3a4d44'; ctx.fillRect(fx + 6, fy - 26, 46, 26); ctx.strokeStyle = '#9fb9aa'; ctx.strokeRect(fx + 6, fy - 26, 46, 26); ctx.fillStyle = '#cfe0d6'; ctx.fillText('bin', fx + 29, fy - 9); } }
+  if (c.park) { const a = X(c.wall - c.park[1]), b = X(c.wall - c.park[0]); ctx.fillStyle = 'rgba(123,227,138,.18)'; ctx.fillRect(a, Y(c.wall) - 90, b - a, 90); ctx.fillStyle = '#7be38a'; ctx.fillText('park', (a + b) / 2, Y(c.wall) - 96); }
+  if (c.wall != null) { const wx = X(c.wall); ctx.fillStyle = '#5b3a2a'; ctx.fillRect(wx, 0, w, h); ctx.strokeStyle = '#3d261b'; ctx.lineWidth = 1; for (let yy = 0; yy < h; yy += 16) { ctx.beginPath(); ctx.moveTo(wx, yy); ctx.lineTo(w, yy); ctx.stroke(); for (let xx = wx + ((yy / 16) % 2) * 16; xx < w; xx += 32) { ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx, yy + 16); ctx.stroke(); } } }
+  if (c.crate) { const cx0 = fr ? Math.max(c.crate.x0, fr.x) : c.crate.x0; const cx = X(cx0), cy = Y(cx0), cw = c.crate.w * ppm; ctx.fillStyle = '#a0683a'; ctx.fillRect(cx, cy - cw * 0.8, cw, cw * 0.8); ctx.strokeStyle = '#6b4222'; ctx.lineWidth = 2; ctx.strokeRect(cx, cy - cw * 0.8, cw, cw * 0.8); ctx.beginPath(); ctx.moveTo(cx, cy - cw * 0.8); ctx.lineTo(cx + cw, cy); ctx.moveTo(cx + cw, cy - cw * 0.8); ctx.lineTo(cx, cy); ctx.stroke(); ctx.fillStyle = '#f3e3c7'; ctx.fillText('3 kg', cx + cw / 2, cy - cw * 0.8 - 6); }
+  // robot
+  drawRobot(ctx, X(rx), Y(rx), gradeAt(c, rx), ppm, fr, m);
+  // particles
+  for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  if (fr && fr.banner) { ctx.fillStyle = fr.bannerCol; ctx.font = '700 28px Chakra Petch, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(fr.banner, w / 2, 88,w-20); }
+  if (patrol && fr) { ctx.fillStyle = '#cfe0d6'; ctx.font = '600 15px Chakra Petch, sans-serif'; ctx.textAlign = 'right'; ctx.fillText('Lap ' + (1 + Math.floor(fr.x / lapLen(c))), w - 14, 24); }
+  if (!fr) { ctx.fillStyle = '#9fb9aa'; ctx.font = '15px IBM Plex Sans, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Run a test to see the robot in motion', w / 2, 86,w-20); }
+  tc._robot = { x: X(rx), y: Y(rx) };
+}
+function drawRobot(ctx, x, y, deg, ppm, fr, m) {
+  const s = Math.max(0.9, Math.min(1.5, ppm / 140));
+  const b = build(), bat = PARTS.batt[b.batt];
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-deg * Math.PI / 180); ctx.scale(s, s);
+  // robot front at origin, extends back 70px
+  const wr = 12, ang = fr ? -fr.x / WHEEL_R : 0;
+  ctx.fillStyle = '#ef912b'; ctx.strokeStyle = '#ffca73'; ctx.lineWidth = 2;
+  roundRect(ctx, -72, -36, 72, 22, 5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='#233040';ctx.fillRect(-71,-26,69,8);ctx.fillStyle='#f9fded';ctx.fillRect(-7,-33,6,5);
+  ctx.fillStyle = bat.look; roundRect(ctx, -66, -50, 26, 14, 3); ctx.fill();
+  ctx.fillStyle = '#1b1b1b'; ctx.fillRect(-34, -46, 18, 10);
+  const hot = fr ? Math.min(1, fr.hD || 0) : 0;
+  if (hot > 0.3) { ctx.fillStyle = `rgba(255,83,64,${hot})`; ctx.fillRect(-34, -46, 18, 10); }
+  // brain led
+  let led = '#2a3a31';
+  if (fr) led = fr.reset ? (Math.floor(fr.t * 12) % 2 ? '#ff5340' : '#300') : (fr.v5 - BRAINS[m.brain].reset < 0.25 ? '#ffb627' : '#7be38a');
+  ctx.fillStyle = led; ctx.beginPath(); ctx.arc(-10, -42, 4, 0, 7); ctx.fill();
+  if (fr && !fr.reset) { ctx.shadowColor = led; ctx.shadowBlur = 10; ctx.fill(); ctx.shadowBlur = 0; }
+  if (m.payload && !(m.gripper && fr && fr.released)) { ctx.fillStyle = '#c99a5b'; ctx.fillRect(m.gripper ? -2 : -60, m.gripper ? -40 : -66, 16, 16); ctx.strokeStyle = '#7a5a2e'; ctx.strokeRect(m.gripper ? -2 : -60, m.gripper ? -40 : -66, 16, 16); }
+  if (m.gripper) { ctx.fillStyle = '#b87333'; ctx.fillRect(-6, -48, 10, 10); }
+  if (m.sensor) { ctx.fillStyle = '#2e86ab'; ctx.fillRect(-4, -34, 8, 14); ctx.fillStyle = '#ddd'; ctx.beginPath(); ctx.arc(0, -30, 3, 0, 7); ctx.arc(0, -23, 3, 0, 7); ctx.fill(); }
+  for (const wx of [-58, -14]) { ctx.save(); ctx.translate(wx, -wr); ctx.rotate(ang); ctx.fillStyle = '#151515'; ctx.beginPath(); ctx.arc(0, 0, wr, 0, 7); ctx.fill(); ctx.strokeStyle='#697c89';ctx.lineWidth=2;ctx.setLineDash([3,2]);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(0,0,6,0,7);ctx.fillStyle='#afbfc4';ctx.fill();ctx.strokeStyle = '#435364'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-wr + 3, 0); ctx.lineTo(wr - 3, 0); ctx.moveTo(0, -wr + 3); ctx.lineTo(0, wr - 3); ctx.stroke(); ctx.restore(); }
+  ctx.restore();
+}
+function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+// ---------- scope ----------
+function drawScope(res, tNow) {
+  const { ctx, w, h } = fit(sc), m = M(), br = BRAINS[m.brain];
+  ctx.fillStyle = '#050c09'; ctx.fillRect(0, 0, w, h);
+  const L = 34, R = 40, T = 10, B = 22, pw = w - L - R, ph = h - T - B;
+  const patrol = !m.course.segs;
+  const end = res ? res.samples.at(-1).t : 8, win = Math.min(8, Math.max(2, end + 0.4));
+  const t1 = res ? (patrol ? m.limit : Math.max(win, Math.min(tNow, end) + 0.4)) : 8;
+  const t0 = patrol ? 0 : Math.max(0, t1 - win);
+  const vmax = Math.max(6, Math.ceil(((res && res.ctx.bat.vf) || 9.6) + 0.5));
+  const imax = res ? Math.max(2, Math.ceil(res.st.iPk + 0.3)) : 4;
+  const xs = t => L + (t - t0) / (t1 - t0) * pw, yv = v => T + ph - v / vmax * ph, yi = i => T + ph - i / imax * ph;
+  ctx.strokeStyle = '#123026'; ctx.lineWidth = 1; ctx.font = '11px IBM Plex Sans, sans-serif'; ctx.fillStyle = '#6f8f7f';
+  ctx.textAlign = 'right';
+  for (let v = 0; v <= vmax; v += vmax > 10 ? 2 : 1) { ctx.beginPath(); ctx.moveTo(L, yv(v)); ctx.lineTo(L + pw, yv(v)); ctx.stroke(); ctx.fillText(v + ' V', L - 4, yv(v) + 4); }
+  ctx.textAlign = 'left';
+  for (let i = 0; i <= imax; i += imax > 6 ? 2 : 1) ctx.fillText(i + ' A', L + pw + 4, yi(i) + 4);
+  ctx.textAlign = 'center';
+  const step = patrol ? 300 : (t1 - t0) <= 3 ? 0.5 : 1;
+  for (let t = Math.ceil(t0 / step) * step; t <= t1; t += step) ctx.fillText(patrol ? (t / 60) + 'm' : t + 's', xs(t), h - 6);
+  // reset threshold
+  ctx.setLineDash([5, 4]); ctx.strokeStyle = '#ff5340'; ctx.beginPath(); ctx.moveTo(L, yv(br.reset)); ctx.lineTo(L + pw, yv(br.reset)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#ff8a7a'; ctx.textAlign = 'left'; ctx.fillText('brain resets', L + 4, yv(br.reset) + 13);
+  if (!res) { ctx.fillStyle = '#6f8f7f'; ctx.textAlign = 'center'; ctx.font = '14px IBM Plex Sans, sans-serif'; ctx.fillText('No run yet', L + pw / 2, T + ph / 2); return; }
+  const S = res.samples.filter(s => s.t >= t0 - 0.05 && s.t <= tNow);
+  const trace = (f, y, col) => { ctx.strokeStyle = col; ctx.lineWidth = 1.8; ctx.beginPath(); S.forEach((s, k) => { const px = xs(s.t), py = y(f(s)); k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.stroke(); };
+  ctx.save(); ctx.beginPath(); ctx.rect(L, T - 2, pw, ph + 4); ctx.clip();
+  trace(s => s.i, yi, '#ff6f9c'); trace(s => s.vb, yv, '#ffb627'); trace(s => s.v5, yv, '#5fe1ff');
+  ctx.restore();
+  const last = S.at(-1);
+  if (last) {
+    ctx.font = '600 12px IBM Plex Sans, sans-serif'; ctx.textAlign = 'right';
+    const lx = Math.min(L + pw - 4, xs(last.t) - 4);
+    const labs = [['battery', yv(last.vb) - 6, '#ffb627'], ['logic', yv(last.v5) - 6, '#5fe1ff'], ['motor A', yi(last.i) - 6, '#ff6f9c']].sort((a, b) => a[1] - b[1]);
+    for (let k = 1; k < labs.length; k++) if (labs[k][1] - labs[k - 1][1] < 14) labs[k][1] = labs[k - 1][1] + 14;
+    for (const [t, y, col] of labs) { ctx.fillStyle = col; ctx.fillText(t, lx, Math.max(T + 12, Math.min(T + ph, y))); }
+  }
+}
+
+// ---------- run ----------
+function sampleAt(res, t) {
+  const S = res.samples; let lo = 0, hi = S.length - 1;
+  if (t <= S[0].t) return S[0]; if (t >= S[hi].t) return S[hi];
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (S[mid].t <= t) lo = mid; else hi = mid; }
+  const a = S[lo], b = S[hi], k = (t - a.t) / (b.t - a.t || 1);
+  return Object.assign({}, a, { t, x: a.x + (b.x - a.x) * k, v: a.v + (b.v - a.v) * k });
+}
+const FX = { brownout: 'reset', reglimit: 'reset', regthermal: 'smoke', fuse: 'spark', wire: 'smoke', drvdead: 'smoke', drvhot: 'smoke', motorhot: 'smoke', solhot: 'smoke', flyback: 'spark', crash: 'spark', ledpin: 'smoke', drvvolt: 'smoke', lipolow: 'reset', bankflat: 'reset' };
+const BANNER = { brownout: 'BROWNOUT RESET', reglimit: 'REGULATOR OVERLOAD', regthermal: 'REGULATOR SHUTDOWN', fuse: 'FUSE BLOWN', wire: 'WIRE MELTING', drvdead: 'DRIVER DESTROYED', drvhot: 'DRIVER OVERHEATED', motorhot: 'MOTORS COOKED', solhot: 'COIL BURNED', flyback: 'MOSFET KILLED', crash: 'CRASH', ledpin: 'PIN OVERLOADED', leddim: 'LED TOO DIM', drvvolt: 'DRIVER OVERVOLTED', stall: 'STALLED', timeout: 'OUT OF TIME', parkfar: 'MISSED THE BOX', drop: 'PART DROPPED', lipolow: 'LIPO OVER-DISCHARGED', bankflat: 'POWER BANK FLAT' };
+$('run').addEventListener('click', () => {
+  if (running) return;
+  audio();
+  const m = M(), b = build();
+  for (const s of m.sockets) if (!b[s]) { sel = s; renderBoard(); renderBin(); return; }
+  const res = simulate(m, b);
+  if (!res.samples.length) res.samples.push({ t: 0, x: 0, v: 0, vb: 0, v5: 0, i: 0, it: 0, d: 0, sol: 0, m: 'boot', hD: 0, hW: 0, hF: 0, hM: 0 });
+  lastResult = res;
+  const patrol = !m.course.segs;
+  const speed = patrol ? 60 : 1;
+  running = { res, t0: performance.now(), speed, end: res.samples.at(-1).t, after: 0 };
+  parts = [];
+  $('run').disabled = true; $('skip').hidden = false;
+  document.body.classList.add('running');
+  resetDebrief(true);
+  $('trial').scrollIntoView({block:'start'});
+  humStart();
+  requestAnimationFrame(tick);
+});
+$('skip').addEventListener('click', () => { if (running) running.t0 = -1e9; });
+let lastFrame = 0, lastFrameState = null;
+function tick(now) {
+  if (!running) return;
+  const R = running, res = R.res, m = M();
+  const dtf = Math.min(0.05, (now - (lastFrame || now)) / 1000); lastFrame = now;
+  let t = (now - R.t0) / 1000 * R.speed;
+  const done = t >= R.end;
+  if (done) t = R.end;
+  const s = sampleAt(res, t);
+  const fr = { t, x: s.x, v5: s.v5, hD: Math.max(s.hD, s.hM * 0.8), released: m.gripper && res.win && t >= R.end - 0.05 };
+  if (done && res.fail) { fr.banner = BANNER[res.fail.code] || 'FAILED'; fr.bannerCol = '#ff5340'; fr.reset = FX[res.fail.code] === 'reset'; }
+  if (done && res.win) { fr.banner = 'MISSION COMPLETE'; fr.bannerCol = '#7be38a'; }
+  // hud
+  $('hT').textContent = t >= 120 ? Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0') : t.toFixed(1) + ' s';
+  $('hB').textContent = s.vb.toFixed(2) + ' V'; $('hL').textContent = s.v5.toFixed(2) + ' V'; $('hI').textContent = s.i.toFixed(2) + ' A';
+  // board flow + led
+  document.body.style.setProperty('--spd', (1.6 / Math.max(0.2, Math.min(6, s.it))).toFixed(2) + 's');
+  const led = $('brainLed'); if (led) led.className = 'led ' + (fr.reset ? 'off' : 'on');
+  humSet(Math.abs(s.v), s.i);
+  // particles
+  if (done && res.fail) {
+    if (R.after === 0) { sfx(FX[res.fail.code] === 'spark' ? 'pop' : 'fail'); markHot(res.fail.code); }
+    R.after += dtf;
+    const kind = FX[res.fail.code], p0 = tc._robot || { x: 100, y: 100 };
+    if (kind && R.after < 1.6 && Math.random() < 0.7) for (let k = 0; k < (kind === 'spark' ? 3 : 1); k++) parts.push(kind === 'spark' ? { x: p0.x - 20, y: p0.y - 40, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 220, r: 2, life: 1, col: '#ffd36b', g: 500 } : kind === 'smoke' ? { x: p0.x - 30 + Math.random() * 16, y: p0.y - 50, vx: (Math.random() - 0.5) * 20, vy: -30 - Math.random() * 30, r: 5 + Math.random() * 6, life: 1, col: '#9a9a9a', g: -10 } : { x: p0.x - 10, y: p0.y - 44, vx: 0, vy: 0, r: 14 * Math.random(), life: 0.5, col: '#ff5340', g: 0 });
+  } else if (done && res.win && R.after === 0) { sfx('win'); R.after = 0.001; }
+  else if (done) R.after += dtf;
+  for (const p of parts) { p.x += p.vx * dtf; p.y += p.vy * dtf; p.vy += p.g * dtf; p.life -= dtf * 0.8; if (p.col === '#9a9a9a') p.r += dtf * 8; }
+  parts = parts.filter(p => p.life > 0);
+  drawTrack(fr); drawScope(res, t);
+  if (done && (R.after > 1.8 || res.win)) { lastFrameState = fr; finish(res); return; }
+  requestAnimationFrame(tick);
+}
+function markHot(code) {
+  const map = { fuse: 'fuse', wire: 'wire', drvdead: 'drv', drvhot: 'drv', drvvolt: 'drv', motorhot: 'mot', regthermal: 'logic', reglimit: 'logic', brownout: 'logic', solhot: 'sol', flyback: 'diode', ledpin: 'led', leddim: 'led', crash: 'rtop', lipolow: 'batt', drop: 'sol', stall: 'mot' };
+  const el = document.querySelector(`.sock[data-s="${map[code]}"]`); if (el) el.classList.add('hot');
+}
+function finish(res) {
+  running = null; lastFrame = 0; humStop();
+  document.body.classList.remove('running');
+  $('run').disabled = false; $('skip').hidden = true;
+  const m = M(), b = build(), st = stars(m, b, res);
+  const prev = store.stars[m.id] || { done: false, budget: false, safe: false };
+  store.stars[m.id] = { done: prev.done || st.done, budget: prev.budget || st.budget, safe: prev.safe || st.safe };
+  save(); renderMissions();
+  $('best').innerHTML = starText(store.stars[m.id]);
+  renderDebrief(res, st);
+  if($('debrief').getBoundingClientRect().top>innerHeight-200&&$('trial').getBoundingClientRect().top<60) window.scrollBy(0,Math.max(0,$('debrief').getBoundingClientRect().top-Math.max(160,innerHeight*.48)));
+}
+
+// ---------- debrief ----------
+const f2 = (v, d = 2) => (+v).toFixed(d);
+function resetDebrief(busy) {
+  $('verdict').innerHTML = busy ? '<h2>Running…</h2><p class="empty">Watch the scope: amber is the battery, blue is the brain’s 5 V rail, pink is current in each motor.</p>' : '<h2>Ready on the bench</h2><p class="empty">Run a test with the starter parts or change a component. Compare battery voltage, logic voltage and motor current on the scope.</p>';
+  if(!busy){$('hT').textContent='0.0 s';$('hB').textContent='— V';$('hL').textContent='— V';$('hI').textContent='— A'}$('margins').innerHTML = ''; $('log').innerHTML = '';
+}
+function coach(res) {
+  const { fail, snap: s, ctx: c, st } = res; const m = c.m;
+  if (!fail) return null;
+  const sag = s.itot * c.bat.r, inrush = s.since < 0.8 && s.imot > 0;
+  const regName = c.lg.name.toLowerCase();
+  const tips = {
+    brownout: () => {
+      let why;
+      if (c.lg.kind === 'buck') why = `The buck converter needs about 1 V of headroom above 5 V, so with ${f2(s.vb)} V in it could only give ${f2(Math.max(0, s.vb - 1))} V.`;
+      else why = `The ${regName} needs ${c.lg.drop} V of headroom, so with ${f2(s.vb)} V coming in it could only give ${f2(Math.max(0, s.vb - c.lg.drop))} V.`;
+      return [`The logic rail fell to ${f2(s.v5)} V and the ${c.br.name} resets below ${c.br.reset} V. The battery’s open-circuit voltage was ${f2(s.voc)} V, but ${f2(s.itot)} A through its ${c.bat.r} Ω internal resistance lost ${f2(sag)} V (V = I × R). ${why}`
+        + (inrush ? ` That surge was motor inrush: a motor that isn’t spinning yet has no back-EMF, so it draws V ÷ R, close to its stall current.` : s.crate ? ` That surge was the crate: motor torque is proportional to current, so pushing hard means drawing hard.` : s.imot > 0 ? ` The motors were working hard: torque is proportional to current.` : ''),
+        'Fixes that work: a pack with lower internal resistance, a regulator that needs less headroom, a soft-start ramp, or giving the brain its own supply.'];
+    },
+    reglimit: () => [`The logic load is ${f2(s.ilog)} A but the ${regName} is only good for ${c.lg.imax} A. It went into current limit and the 5 V rail collapsed.`, 'Pick a logic supply rated above the load, with some spare.'],
+    regthermal: () => { const P = (s.vb - 5) * s.ilog; return [`A linear regulator burns the extra voltage as heat: (${f2(s.vb)} − 5 V) × ${f2(s.ilog)} A ≈ ${f2(P)} W. At ${c.lg.theta} °C per watt it climbed past 125 °C and shut itself off, taking the brain with it.`, 'Lower input voltage means less heat, or a buck converter, which switches instead of burning the difference.']; },
+    fuse: () => [`${f2(s.itot)} A flowed through a ${c.fu.amps} A fuse long enough to melt it.` + (s.v < 0.05 ? ' The robot was pushing without moving, so the motors were close to stall current.' : ''), 'Size the fuse above the normal peak but at or below what the wire can carry.'],
+    wire: () => [`The motor wiring carried ${f2(s.imot)} A. ${c.wi.name.replace(' wire', '')} is good for ${c.wi.amp} A in a harness; heating goes up with I² × R, so it got hot enough to melt the insulation.` + (c.fu.amps === 0 ? ' With no fuse, nothing stopped it.' : c.fu.amps > c.wi.amp ? ` The ${c.fu.amps} A fuse is bigger than the wire’s rating, so it never blew.` : ''), 'Thicker wire (smaller AWG number) carries more current. A fuse rated at or below the wire protects it.'],
+    drvdead: () => [`Each motor pulled ${f2(Math.abs(s.i))} A, past the ${c.dr.name.toLowerCase()}’s ${c.dr.peak} A peak rating. ${inrush ? 'This happened at start-up: stall current is the motor’s supply voltage divided by its winding resistance (' + f2(c.Rm) + ' Ω).' : ''}`, 'A bigger driver, a soft-start ramp to limit inrush, or motors with higher winding resistance.'],
+    drvhot: () => [`The driver carried about ${f2(Math.abs(s.i))} A per channel against a ${c.dr.cont} A continuous rating and went into thermal shutdown. ${s.v < 0.05 ? 'The motors were stalled, which is their worst case for current.' : ''}`, 'Pick a driver whose continuous rating covers your stall or pushing current.'],
+    motorhot: () => { const va = s.duty * s.vb; return [`Each motor carried ${f2(Math.abs(s.i))} A against a ${c.mo.cont} A continuous rating and the windings overheated. ` + (va > c.mo.vr * 1.15 ? `They were running on about ${f2(va, 1)} V, well above their ${c.mo.vr} V rating, so every load pulled more current.` : `The load needed more torque than these motors make comfortably, so current climbed toward stall.`), 'Motors with more torque, or a supply closer to their rated voltage.']; },
+    stall: () => { const th = gradeAt(m.course, s.x); return [`The robot stopped at ${f2(s.x, 1)} m${th ? ' on a ' + th + '° slope' : ''}. Motor torque is proportional to current, and current is limited by (supply − back-EMF) ÷ winding resistance. At about ${f2(s.duty * s.vb, 1)} V these motors couldn’t make enough torque to keep moving.`, 'More voltage at the motors, a lower-loss driver, or higher-torque gearmotors.']; },
+    timeout: () => [`Time ran out at ${f2(s.x, 1)} m. Speed comes from voltage: a motor spins until its back-EMF nearly matches the voltage it’s given.`, 'Less voltage lost in the driver and wiring, or a higher battery voltage, makes it faster.'],
+    crash: () => { const e = res.echo; return [fail.why === 'fried' ? `The rangefinder’s echo line is 5 V and the ${c.br.name}’s pins are only rated to ${c.br.absmax} V. It saw ${f2(e.v)} V and the input died, so the brain never saw the wall.` : fail.why === 'blind' ? `Your divider gave the echo pin only ${f2(e.v)} V. The ${c.br.name} needs at least ${c.br.vih} V to read a “high”, so it never heard an echo.` : 'The robot reached the wall too fast to stop.', 'A voltage divider gives Vout = 5 V × R_bottom ÷ (R_top + R_bottom). Aim between the high threshold and the pin maximum.']; },
+    parkfar: () => [`It stopped ${f2(st.gap * 100, 0)} cm from the wall, outside the 10–35 cm box.`, 'Braking distance grows with speed.'],
+    ledpin: () => [`LED current = (${c.br.vio} V − 2.0 V LED drop) ÷ ${PARTS.res[build().led].ohm} Ω = ${f2(res.led.i * 1000, 0)} mA. The pin is rated for 20 mA, so its output stage overheated.`, 'A bigger resistor limits the current. Ohm’s law sets the value.'],
+    leddim: () => [`LED current = (${c.br.vio} V − 2.0 V) ÷ ${PARTS.res[build().led].ohm} Ω = ${f2(res.led.i * 1000, 1)} mA. The judges need at least 2 mA to see it.`, 'A smaller resistor gives more current. Stay under 20 mA.'],
+    drop: () => [`The gripper coil current fell to ${f2(s.isol)} A. It needs 0.8 A to hold; I = V ÷ R = ${f2(s.vb)} V ÷ ${c.sol.ohm} Ω.`, 'Match the coil to your battery voltage, and watch for sag when the motors pull hard.'],
+    solhot: () => [`The coil carried ${f2(s.isol)} A against its 1 A rating. Heat goes with I² × R, so ${f2(s.isol)} A makes ${f2(s.isol * s.isol, 1)}× its rated heat.`, 'A coil rated for your battery voltage draws its rated current.'],
+    flyback: () => ['A coil stores energy in its magnetic field and resists any change in current. When the MOSFET switched off, the current had nowhere to go, so the coil’s voltage spiked past the MOSFET’s 30 V rating and destroyed it. The gripper stayed shut.', 'A diode across the coil, pointing back to the supply, gives that current a safe loop to die out in.'],
+    lipolow: () => ['The LiPo cells fell below 3.0 V each. Draining a LiPo that far damages it permanently.', 'More capacity, or less current.'],
+    drvvolt: () => [`A full ${c.bat.name} is ${c.bat.vf} V and the ${c.dr.name.toLowerCase()} is rated for ${c.dr.vmax} V at most. It failed when power was connected.`, 'Check every part’s voltage rating against a fully charged battery.'],
+    bankflat: () => ['The power bank ran flat.', 'More capacity.']
+  };
+  return (tips[fail.code] || (() => ['Run failed.', '']))();
+}
+function renderDebrief(res, st) {
+  const c = res.ctx, s = res.snap;
+  const T = res.fail ? res.fail.t : s.t;
+  const tt = T >= 120 ? Math.floor(T / 60) + ' min ' + Math.round(T % 60) + ' s' : f2(T) + ' s';
+  let v;
+  if (res.win) {
+    v = `<h2 class="good">Mission complete in ${tt}</h2><p>Lowest logic rail ${f2(res.st.v5Min)} V (resets at ${c.br.reset} V) · battery sagged to ${f2(res.st.vbMin)} V · peak motor current ${f2(res.st.iPk)} A · used ${f2(res.st.mah, 0)} mAh.</p>`;
+    if (st.notes.length) v += `<p class="tip">Works, but these are close calls:</p><ul class="notes">${st.notes.map(n => `<li>${n}</li>`).join('')}</ul>`;
+    else v += `<p class="tip">Every part stayed inside 80 % of its rating, and the fuse protects the wire.</p>`;
+  } else {
+    const [why, tip] = coach(res);
+    v = `<h2 class="bad">${BANNER[res.fail.code] ? BANNER[res.fail.code].charAt(0) + BANNER[res.fail.code].slice(1).toLowerCase() : 'Failed'} at ${tt}</h2><p>${why}</p><p class="tip">${tip}</p>`;
+  }
+  const badge = (on, txt) => `<span class="badge ${on ? 'on' : ''}"><svg viewBox="0 0 20 20"><path d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L10 14.8 4.8 17.6l1-5.8L1.5 7.7l5.9-.8z" fill="${on ? '#ffb627' : 'none'}" stroke="${on ? '#ffb627' : '#6f8f7f'}"/></svg>${txt}</span>`;
+  v += `<div class="starsrow">${badge(st.done, 'Finished')}${badge(st.budget, 'Under $' + M().par)}${badge(st.safe, 'Healthy margins')}</div>`;
+  $('verdict').innerHTML = v;
+  // margins
+  const rows = [];
+  const pct = (x) => Math.max(0, x * 100);
+  const add = (name, frac, val) => rows.push([name, frac, val]);
+  add('Logic headroom', res.st.v5Min >= 5 ? 0 : Math.min(1.2, (5 - res.st.v5Min) / (5 - c.br.reset)), f2(res.st.v5Min) + ' V');
+  add('Driver heat', res.st.hD, f2(pct(res.st.hD), 0) + ' %');
+  add('Driver peak', res.st.iPk / c.dr.peak, f2(res.st.iPk, 1) + ' / ' + c.dr.peak + ' A');
+  add('Motor heat', res.st.hM, f2(pct(res.st.hM), 0) + ' %');
+  add('Wire heat', res.st.hW, f2(pct(res.st.hW), 0) + ' %');
+  if (c.fu.amps) add('Fuse', res.st.hF, f2(pct(res.st.hF), 0) + ' %');
+  if (c.lg.kind === 'lin') add('Regulator temp', (res.st.regT - 25) / 100, f2(res.st.regT, 0) + ' °C');
+  if (c.sol) add('Coil heat', res.st.hS, f2(pct(res.st.hS), 0) + ' %');
+  $('margins').innerHTML = '<h3>How hard each part worked</h3>' + rows.map(([n, f, val]) => { const p = Math.min(100, pct(f)); return `<div class="mrow"><span>${n}</span><div class="mbar"><i class="${f >= 1 ? 'x' : f > 0.8 ? 'w' : ''}" style="width:${p.toFixed(1)}%"></i></div><span class="v">${val}</span></div>`; }).join('');
+  const evs = res.events.slice(-14);
+  if (res.fail) evs.push({ t: res.fail.t, txt: BANNER[res.fail.code] || 'Failed', kind: 'bad' });
+  $('log').innerHTML = '<h3>Run log</h3><ol>' + evs.map(e => `<li class="${e.kind}"><b>${e.t >= 120 ? Math.floor(e.t / 60) + ':' + String(Math.floor(e.t % 60)).padStart(2, '0') : f2(e.t) + ' s'}</b>${e.txt}</li>`).join('') + '</ol>';
+}
+
+// ---------- boot ----------
+const ro = new ResizeObserver(() => { if (!running) { drawTrack(lastResult ? lastFrameState : null); drawScope(lastResult, lastResult ? lastResult.samples.at(-1).t : 0); } });
+ro.observe(tc);
+renderAll();
+}
+</script>
+</body>
+</html>

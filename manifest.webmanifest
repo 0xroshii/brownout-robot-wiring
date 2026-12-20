@@ -1,0 +1,16 @@
+{
+  "name": "Brownout - Robot Wiring",
+  "short_name": "Brownout",
+  "description": "Robot power-electronics and wiring puzzle game - build power circuits with batteries, fuses, wire gauges, drivers, and regulators, then test on a live scope.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1d15",
+  "theme_color": "#0b1d15",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "128x128",
+      "type": "image/png"
+    }
+  ]
+}
